@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="stats">
+  <div class="stat"><span>Questions in Bank</span><b>{{ stats.questions }}</b></div>
+  <div class="stat"><span>Published Quizzes</span><b>{{ stats.published }}</b></div>
+  <div class="stat"><span>Submitted Attempts</span><b>{{ stats.submitted }}</b></div>
+  <div class="stat"><span>Average Score</span><b>{{ stats.average if stats.average is not none else '—' }}{{ '%' if stats.average is not none }}</b></div>
+</div>
+
+<section class="card">
+  <h3>Re-attempt Requests {% if requests %}<span class="pill bad">{{ requests|length }}</span>{% endif %}</h3>
+  {% if requests %}
+  <table><tr><th>Student</th><th>Quiz</th><th>Score</th><th>Decision</th></tr>
+    {% for r in requests %}
+    <tr><td>{{ r.name_full }}</td><td>{{ r.title_quiz }}</td><td>{{ r.score }}%</td>
+      <td class="actions">
+        <form method="post" action="{{ url_for('admin_approve', id_attempt=r.id_attempt) }}"><button class="btn green small">Approve</button></form>
+        <form method="post" action="{{ url_for('admin_reject', id_attempt=r.id_attempt) }}"><button class="btn danger small">Reject</button></form>
+      </td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="note">No pending requests.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h3>Quizzes</h3>
+  <table><tr><th>Title</th><th>Topic</th><th>Difficulty</th><th>Questions</th><th>Duration</th><th>Status</th><th>Actions</th></tr>
+    {% for q in quizzes %}
+    <tr><td><a href="{{ url_for('admin_dashboard', quiz=q.id_quiz) }}">{{ q.title_quiz }}</a></td>
+      <td>{{ q.topic or '—' }}</td><td>{{ q.difficulty }}</td><td>{{ q.num_questions }}</td><td>{{ q.duration_min }} min</td>
+      <td><span class="pill {{ 'ok' if q.status == 'Published' }}">{{ q.status }}</span></td>
+      <td class="actions">
+        {% if q.status != 'Published' %}
+          <form method="post" action="{{ url_for('admin_quiz_status', id_quiz=q.id_quiz) }}"><input type="hidden" name="status" value="Published"><button class="btn green small">Publish</button></form>
+        {% else %}
+          <form method="post" action="{{ url_for('admin_quiz_status', id_quiz=q.id_quiz) }}"><input type="hidden" name="status" value="Closed"><button class="btn small">Close</button></form>
+        {% endif %}
+        {% if not q.all_attempts %}
+          <form method="post" action="{{ url_for('admin_delete_quiz', id_quiz=q.id_quiz) }}" onsubmit="return confirm('Delete this quiz and its questions?');"><button class="btn danger small">Delete</button></form>
+        {% endif %}
+      </td></tr>
+    {% endfor %}
+  </table>
+  <form class="inline-form" method="post" action="{{ url_for('admin_create_quiz') }}">
+    <input name="title_quiz" placeholder="New quiz title" required>
+    <input name="topic" placeholder="Topic">
+    <select name="difficulty">{% for d in difficulties %}<option>{{ d }}</option>{% endfor %}</select>
+    <input name="duration_min" type="number" min="1" max="180" value="15" title="Duration (minutes)">
+    <button class="btn primary small">+ New Quiz</button>
+  </form>
+</section>
+
+<section class="card">
+  <h3>Question Bank {% if selected_quiz %}<a class="note" href="{{ url_for('admin_dashboard') }}">(show all)</a>{% endif %}</h3>
+  <table><tr><th>Question</th><th>Quiz</th><th>Topic</th><th>Difficulty</th><th>Answer</th><th>Actions</th></tr>
+    {% for q in questions %}
+    <tr><td>{{ q.text_question }}</td><td>{{ q.title_quiz }}</td><td>{{ q.topic or '—' }}</td><td>{{ q.difficulty }}</td><td>{{ q.correct_option }}</td>
+      <td class="actions"><a class="btn small" href="{{ url_for('admin_edit_question', id_question=q.id_question) }}">Edit</a>
+        <form method="post" action="{{ url_for('admin_delete_question', id_question=q.id_question) }}" onsubmit="return confirm('Delete this question?');"><button class="btn danger small">Delete</button></form></td></tr>
+    {% else %}<tr><td colspan="6" class="note">No questions yet.</td></tr>{% endfor %}
+  </table>
+  <details class="add-question"><summary class="btn primary small">+ Add Question</summary>
+    <form method="post" action="{{ url_for('admin_add_question') }}">
+      <label>Quiz</label><select name="id_quiz">{% for q in quizzes %}<option value="{{ q.id_quiz }}" {{ 'selected' if q.id_quiz == selected_quiz }}>{{ q.title_quiz }}</option>{% endfor %}</select>
+      <label>Question</label><input name="text_question" required>
+      <div class="opts">{% for l in ['a','b','c','d'] %}<input name="option_{{ l }}" placeholder="Option {{ l|upper }}" required>{% endfor %}</div>
+      <div class="opts"><select name="correct_option">{% for l in ['A','B','C','D'] %}<option>{{ l }}</option>{% endfor %}</select>
+        <input name="topic" placeholder="Topic"><select name="difficulty">{% for d in difficulties %}<option>{{ d }}</option>{% endfor %}</select></div>
+      <button class="btn primary small">Save Question</button>
+    </form>
+  </details>
+</section>
+
+<div class="two">
+<section class="card">
+  <h3>Report: Average score per quiz</h3>
+  <table><tr><th>Quiz</th><th>Status</th><th>Counted attempts</th><th>Average</th></tr>
+    {% for r in report %}<tr><td>{{ r.title_quiz }}</td><td>{{ r.status }}</td><td>{{ r.attempts }}</td><td>{{ (r.average|string) ~ '%' if r.average is not none else '—' }}</td></tr>{% endfor %}
+  </table>
+</section>
+<section class="card">
+  <h3>Student Attempts</h3>
+  <table><tr><th>Student</th><th>Quiz</th><th>Status</th><th>Score</th><th>Set status</th></tr>
+    {% for t in attempts %}<tr><td>{{ t.name_full }}</td><td>{{ t.title_quiz }}</td><td>{{ t.status|status_label }}</td><td>{{ (t.score|string) ~ '%' if t.score is not none else '—' }}</td>
+      <td class="actions">
+        {% if t.status == 'In_Progress' %}<form method="post" action="{{ url_for('admin_attempt_status', id_attempt=t.id_attempt) }}"><input type="hidden" name="status" value="Submitted"><button class="btn small">Complete</button></form>{% endif %}
+        {% if t.status != 'Cancelled' %}<form method="post" action="{{ url_for('admin_attempt_status', id_attempt=t.id_attempt) }}"><input type="hidden" name="status" value="Cancelled"><button class="btn danger small">Cancel</button></form>{% endif %}
+      </td></tr>
+    {% else %}<tr><td colspan="5" class="note">No attempts yet.</td></tr>{% endfor %}
+  </table>
+</section>
+</div>
+{% endblock %}

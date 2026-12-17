@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Result{% endblock %}
+{% block content %}
+{% set a = view.attempt %}
+<div class="card result">
+  <h2>{{ a.title_quiz }}</h2>
+  {% if a.status == 'Cancelled' %}
+    <p>This attempt was cancelled and does not count in your results.</p>
+  {% else %}
+    <p class="big">Score: <b>{{ a.score }}%</b></p>
+    <p class="muted">Answered {{ a.answers|length }} of {{ view.questions|length }} questions.
+      Status: {{ a.status|status_label }}</p>
+  {% endif %}
+  <a class="btn" href="{{ url_for('my_attempts') }}">Back to My Attempts</a>
+  <a class="btn" href="{{ url_for('browse_quizzes') }}">Browse Quizzes</a>
+</div>
+{% endblock %}

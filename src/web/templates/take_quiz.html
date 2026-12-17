@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ view.attempt.title_quiz }}{% endblock %}
+{% block content %}
+{% set a = view.attempt %}{% set total = view.questions|length %}
+{% set chosen = a.answers.get(question.id_question|string) %}
+<div class="quiz-head">
+  <h2>{{ a.title_quiz }}</h2>
+  <span id="timer" class="timer" data-seconds="{{ view.seconds_left }}">&#9201; <b id="clock">--:--</b> remaining</span>
+</div>
+<div class="quiz-body">
+  <form class="card question" method="post" action="{{ url_for('answer', id_attempt=a.id_attempt) }}">
+    <input type="hidden" name="id_question" value="{{ question.id_question }}">
+    <input type="hidden" name="q" value="{{ n }}">
+    <div class="muted">Question {{ n }} of {{ total }}</div>
+    <h3>{{ question.text_question }}</h3>
+    {% for letter in ['A', 'B', 'C', 'D'] %}
+      {% set text = question['option_' ~ letter|lower] %}
+      <label class="option {{ 'chosen' if chosen == letter }}">
+        <input type="radio" name="option" value="{{ letter }}" {{ 'checked' if chosen == letter }}> {{ letter }}. {{ text }}
+      </label>
+    {% endfor %}
+    <div class="row">
+      <button class="btn" name="go" value="{{ n - 1 }}" {{ 'disabled' if n == 1 }}>&larr; Previous</button>
+      <button class="btn" name="go" value="{{ n + 1 }}" {{ 'disabled' if n == total }}>Next &rarr;</button>
+      {% if chosen %}<button class="btn" name="action" value="clear">Clear answer</button>{% endif %}
+      <button class="btn green push-right" name="action" value="save">Save Answer</button>
+    </div>
+  </form>
+  <aside class="card navigator">
+    <b>Question Navigator</b>
+    <div class="grid">
+      {% for q in view.questions %}
+        <a href="{{ url_for('take_quiz', id_attempt=a.id_attempt, q=loop.index) }}"
+           class="cell {{ 'answered' if q.id_question|string in a.answers else 'open' }} {{ 'current' if loop.index == n }}">{{ loop.index }}</a>
+      {% endfor %}
+    </div>
+    <div class="note">&#9632; answered &nbsp; &#9633; not answered</div>
+    <form id="submit-form" method="post" action="{{ url_for('submit', id_attempt=a.id_attempt) }}">
+      {% if request.args.get('confirm') %}<input type="hidden" name="confirm" value="1">{% endif %}
+      <button class="btn primary wide">{{ 'Submit anyway' if request.args.get('confirm') else 'Submit Quiz' }}</button>
+    </form>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  // NFR-5 timer: counts down and submits the quiz when time runs out.
+  // The server checks the deadline too, so changing this script cannot add time.
+  (function () {
+    var box = document.getElementById('timer'), left = parseInt(box.dataset.seconds, 10);
+    var clock = document.getElementById('clock'), form = document.getElementById('submit-form');
+    function tick() {
+      var m = Math.floor(left / 60), s = left % 60;
+      clock.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+      if (left <= 60) box.classList.add('urgent');
+      if (left <= 0) {
+        var c = document.createElement('input'); c.type = 'hidden'; c.name = 'confirm'; c.value = '1';
+        form.appendChild(c); form.submit(); return;
+      }
+      left -= 1; setTimeout(tick, 1000);
+    }
+    tick();
+  })();
+</script>
+{% endblock %}

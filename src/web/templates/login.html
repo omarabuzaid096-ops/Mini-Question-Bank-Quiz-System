@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block main_class %}page login-page{% endblock %}
+{% block content %}
+<div class="card login-card">
+  <h1>Mini Question Bank &amp; Quiz System</h1>
+  <p class="muted center">Sign in to continue</p>
+  <form method="post" action="{{ url_for('login') }}" novalidate>
+    <label for="username">Username</label>
+    <input id="username" name="username" value="{{ username }}" autocomplete="username" autofocus>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password">
+    <button class="btn primary wide" type="submit">Sign In</button>
+  </form>
+  <p class="note center">Admin &rarr; Admin Dashboard &nbsp;|&nbsp; Student &rarr; Browse Quizzes</p>
+</div>
+{% endblock %}

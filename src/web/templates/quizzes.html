@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Available Quizzes{% endblock %}
+{% block content %}
+<h2>Available Quizzes</h2>
+<form class="filters" method="get" action="{{ url_for('browse_quizzes') }}">
+  <div class="grow"><label for="title">Search by title</label>
+    <input id="title" name="title" value="{{ filters.title }}" placeholder="Type a quiz title…"></div>
+  <div><label for="topic">Topic</label>
+    <select id="topic" name="topic"><option value="">All topics</option>
+      {% for t in topics %}<option {{ 'selected' if filters.topic == t }}>{{ t }}</option>{% endfor %}
+    </select></div>
+  <div><label for="difficulty">Difficulty</label>
+    <select id="difficulty" name="difficulty"><option value="">Any</option>
+      {% for d in difficulties %}<option {{ 'selected' if filters.difficulty == d }}>{{ d }}</option>{% endfor %}
+    </select></div>
+  <button class="btn primary" type="submit">Search</button>
+</form>
+{% if quizzes %}
+<table>
+  <tr><th>Quiz Title</th><th>Topic</th><th>Difficulty</th><th>Questions</th><th>Duration</th><th>Status</th><th>Action</th></tr>
+  {% for q in quizzes %}
+  <tr>
+    <td>{{ q.title_quiz }}</td><td>{{ q.topic or '—' }}</td><td>{{ q.difficulty }}</td>
+    <td>{{ q.num_questions }}</td><td>{{ q.duration_min }} min</td>
+    <td><span class="pill ok">{{ q.status }}</span></td>
+    <td>
+      {% if not q.my_status %}
+        <form method="post" action="{{ url_for('start_quiz', id_quiz=q.id_quiz) }}"><button class="btn primary small">Start</button></form>
+      {% elif q.my_status == 'In_Progress' %}
+        <a class="btn small" href="{{ url_for('my_attempts') }}">Resume</a>
+      {% else %}
+        <a class="btn small" href="{{ url_for('my_attempts') }}">View Result</a>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<div class="empty">No quizzes match your search.</div>
+{% endif %}
+<p class="note">Only published quizzes are listed.</p>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}My Attempts{% endblock %}
+{% block content %}
+<h2>My Attempts</h2>
+{% if attempts %}
+<table>
+  <tr><th>Quiz</th><th>Started (UTC)</th><th>Status</th><th>Score</th><th>Actions</th></tr>
+  {% for a in attempts %}
+  <tr class="{{ 'muted' if a.status == 'Cancelled' }}">
+    <td>{{ a.title_quiz }}</td>
+    <td>{{ a.date_attempt }}</td>
+    <td><span class="pill st-{{ a.status|lower }}">{{ a.status|status_label }}</span></td>
+    <td>{% if a.status == 'Cancelled' %}— (not counted){% elif a.score is not none %}{{ a.score }}%{% else %}—{% endif %}</td>
+    <td class="actions">
+      {% if a.status == 'In_Progress' %}
+        <a class="btn small" href="{{ url_for('take_quiz', id_attempt=a.id_attempt) }}">Resume / Modify Answers</a>
+        <form method="post" action="{{ url_for('cancel', id_attempt=a.id_attempt) }}"
+              onsubmit="return confirm('Cancel this attempt? It will be marked Cancelled and will not count in your results.');">
+          <button class="btn danger small">Cancel Attempt</button></form>
+      {% elif a.status == 'Submitted' %}
+        <a class="btn small" href="{{ url_for('take_quiz', id_attempt=a.id_attempt) }}">View Result</a>
+        <form method="post" action="{{ url_for('reattempt', id_attempt=a.id_attempt) }}">
+          <button class="btn green small">Request Re-attempt</button></form>
+      {% elif a.status == 'Reattempt_Req' %}
+        <span class="note">Waiting for instructor approval</span>
+      {% else %}
+        <span class="note">No actions</span>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<div class="empty">You have not started any quiz yet. <a href="{{ url_for('browse_quizzes') }}">Browse quizzes</a>.</div>
+{% endif %}
+{% endblock %}

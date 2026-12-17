@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Edit question{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h3>Edit question #{{ q.id_question }}</h3>
+  <form method="post">
+    <label>Question</label><input name="text_question" value="{{ q.text_question }}" required>
+    {% for l in ['a','b','c','d'] %}<label>Option {{ l|upper }}</label><input name="option_{{ l }}" value="{{ q['option_' ~ l] }}" required>{% endfor %}
+    <label>Correct answer</label><select name="correct_option">{% for l in ['A','B','C','D'] %}<option {{ 'selected' if q.correct_option == l }}>{{ l }}</option>{% endfor %}</select>
+    <label>Topic</label><input name="topic" value="{{ q.topic or '' }}">
+    <label>Difficulty</label><select name="difficulty">{% for d in difficulties %}<option {{ 'selected' if q.difficulty == d }}>{{ d }}</option>{% endfor %}</select>
+    <div class="row"><button class="btn primary">Save changes</button><a class="btn" href="{{ url_for('admin_dashboard') }}">Cancel</a></div>
+  </form>
+</section>
+{% endblock %}
